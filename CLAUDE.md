@@ -13,6 +13,7 @@ npm (`package-lock.json`). There is no `typecheck` script in `package.json`; CI 
 ## House rules
 
 - Always open a pull request. Never push to `main`.
+- When working from an issue, finish by opening a pull request with `gh pr create` that references the issue ("Closes #N"); never merge.
 - Never commit secrets or `.env` values.
 - Don't change auth or Clerk setup.
 - Keep changes small and scoped to the ticket.

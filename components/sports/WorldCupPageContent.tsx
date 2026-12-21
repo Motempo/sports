@@ -3,7 +3,6 @@ import { ScheduleByDay } from "@/components/bracket/ScheduleByDay";
 import {
   WorldCupMidAd,
   WorldCupStandingsAd,
-  WorldCupAdPlacements,
 } from "@/components/ads/WorldCupAdPlacements";
 import { NewsAndFactsSection } from "@/components/sports/NewsAndFactsSection";
 import { SportHowItWorksSection } from "@/components/sports/SportHowItWorksSection";
@@ -112,7 +111,6 @@ export async function WorldCupPageContent() {
           liveDataUnavailable={liveDataUnavailable}
         />
       }
-      headerAd={<WorldCupAdPlacements />}
       nextEvent={
         <FeaturedMatchCard
           match={featuredMatch}

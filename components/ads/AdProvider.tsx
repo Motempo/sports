@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import Script from "next/script";
 import {
   createContext,
@@ -16,6 +17,8 @@ import {
   readAdConsent,
   writeAdConsent,
 } from "@/lib/ad-consent";
+import { isAdFreePath } from "@/lib/ad-placements";
+import { readAdRegionFromCookieString } from "@/lib/ad-consent-region";
 import {
   adsEnabled,
   adsPlacementsLive,
@@ -28,6 +31,13 @@ import {
 interface AdConsentContextValue {
   consent: AdConsentLevel | null;
   adsAllowed: boolean;
+  /**
+   * "cmp": EEA/UK/CH (or unknown) — the Google-certified consent message is the
+   * only consent mechanism. "local": the banner below grants or denies ad consent.
+   */
+  consentRegion: "cmp" | "local";
+  /** Loads adsbygoogle.js. Called by a mounted, allowed AdSlot only. */
+  ensureAdsenseLoaded: () => void;
   acceptAll: () => void;
   acceptEssentialOnly: () => void;
 }
@@ -52,27 +62,31 @@ function pushConsentUpdate(granted: boolean): void {
 const ADSENSE_LOADER_ATTR = "data-motempo-adsense";
 
 /**
- * Insert adsbygoogle.js only after Consent Mode is granted.
- * The tag is omitted entirely unless ads are on and the visitor accepted.
+ * Insert adsbygoogle.js only when a placement is on screen and ads are allowed
+ * (flags on; local acceptance outside EEA/UK/CH, certified CMP inside them).
  */
-function loadAdsenseAfterConsent(clientId: string): void {
+function loadAdsense(clientId: string, grantLocally: boolean): void {
   if (document.querySelector(`script[${ADSENSE_LOADER_ATTR}]`)) return;
 
-  const w = window as Window & {
-    dataLayer?: unknown[];
-    gtag?: (...args: unknown[]) => void;
-  };
-  w.dataLayer = w.dataLayer ?? [];
-  const granted = {
-    ad_storage: "granted",
-    ad_user_data: "granted",
-    ad_personalization: "granted",
-    analytics_storage: "denied",
-  };
-  if (typeof w.gtag === "function") {
-    w.gtag("consent", "update", granted);
-  } else {
-    w.dataLayer.push(["consent", "update", granted]);
+  // Only the local banner (non-CMP regions) may grant. In EEA/UK/CH the
+  // Google-certified message updates Consent Mode itself; defaults stay denied.
+  if (grantLocally) {
+    const w = window as Window & {
+      dataLayer?: unknown[];
+      gtag?: (...args: unknown[]) => void;
+    };
+    w.dataLayer = w.dataLayer ?? [];
+    const granted = {
+      ad_storage: "granted",
+      ad_user_data: "granted",
+      ad_personalization: "granted",
+      analytics_storage: "denied",
+    };
+    if (typeof w.gtag === "function") {
+      w.gtag("consent", "update", granted);
+    } else {
+      w.dataLayer.push(["consent", "update", granted]);
+    }
   }
 
   const script = document.createElement("script");
@@ -86,52 +100,63 @@ function loadAdsenseAfterConsent(clientId: string): void {
 export function AdProvider({ children }: { children: ReactNode }) {
   const [consent, setConsent] = useState<AdConsentLevel | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  // Fail closed until the cookie is read: treat as CMP region.
+  const [consentRegion, setConsentRegion] = useState<"cmp" | "local">("cmp");
 
   useEffect(() => {
     setConsent(readAdConsent());
+    setConsentRegion(readAdRegionFromCookieString(document.cookie));
     setHydrated(true);
   }, []);
 
   const acceptAll = useCallback(() => {
+    if (consentRegion === "cmp") {
+      // The banner must not grant ad consent here; it only dismisses the notice.
+      writeAdConsent("essential");
+      setConsent("essential");
+      return;
+    }
     writeAdConsent("all");
     setConsent("all");
     pushConsentUpdate(true);
-  }, []);
+  }, [consentRegion]);
 
   const acceptEssentialOnly = useCallback(() => {
     writeAdConsent("essential");
     setConsent("essential");
-    pushConsentUpdate(false);
-  }, []);
+    if (consentRegion === "local") pushConsentUpdate(false);
+  }, [consentRegion]);
 
   const adsAllowed =
     hydrated &&
     adsPlacementsLive &&
     adsEnabled &&
     isAdsStackConfigured() &&
-    consent === "all";
+    (consentRegion === "cmp" || consent === "all");
+
+  const ensureAdsenseLoaded = useCallback(() => {
+    if (!adsAllowed || adProvider !== "adsense" || !adsenseClientId) return;
+    loadAdsense(adsenseClientId, consentRegion === "local");
+  }, [adsAllowed, consentRegion]);
 
   const value = useMemo(
     () => ({
       consent,
       adsAllowed,
+      consentRegion,
+      ensureAdsenseLoaded,
       acceptAll,
       acceptEssentialOnly,
     }),
-    [acceptAll, acceptEssentialOnly, adsAllowed, consent]
+    [acceptAll, acceptEssentialOnly, adsAllowed, consent, consentRegion, ensureAdsenseLoaded]
   );
 
-  const showNitroScript = adsAllowed && adProvider === "nitro" && nitroSiteId;
-  const showAdsenseScript = adsAllowed && adProvider === "adsense" && Boolean(adsenseClientId);
-
-  useEffect(() => {
-    if (!showAdsenseScript) return;
-    loadAdsenseAfterConsent(adsenseClientId);
-  }, [showAdsenseScript]);
+  const pathname = usePathname();
+  const showNitroScript = !isAdFreePath(pathname) && adsAllowed && adProvider === "nitro" && nitroSiteId;
 
   return (
     <AdConsentContext.Provider value={value}>
-      {hydrated && consent === "all" && adsPlacementsLive && isAdsStackConfigured() && (
+      {hydrated && consentRegion === "local" && consent === "all" && adsPlacementsLive && isAdsStackConfigured() && (
         <Script id="google-consent-granted" strategy="afterInteractive">
           {`
             window.dataLayer = window.dataLayer || [];
@@ -167,7 +192,9 @@ export function useAdConsent(): AdConsentContextValue {
         hasAdConsent() &&
         adsPlacementsLive &&
         adsEnabled,
-      acceptAll: () => writeAdConsent("all"),
+      consentRegion: "cmp" as const,
+      ensureAdsenseLoaded: () => {},
+      acceptAll: () => writeAdConsent("essential"),
       acceptEssentialOnly: () => writeAdConsent("essential"),
     };
   }

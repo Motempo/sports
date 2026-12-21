@@ -6,7 +6,7 @@ import {
   isUpcomingMatch,
   type MatchDataSource,
 } from "@/lib/football-data";
-import { pickFreshestLeagueCandidate } from "@/lib/league-data-cascade";
+import { isEspnFallbackDisabled, pickFreshestLeagueCandidate } from "@/lib/league-data-cascade";
 import {
   buildClubTeamInfo,
   computeLeagueStandings,
@@ -408,7 +408,9 @@ export async function fetchPremierLeagueSeason(): Promise<PremierLeagueSeasonDat
 
   const [api, espn, openfootball] = await Promise.all([
     fetchFootballDataMatches(),
-    fetchEspnLeagueMatches("eng.1", currentKey, {
+    isEspnFallbackDisabled()
+      ? Promise.resolve(null)
+      : fetchEspnLeagueMatches("eng.1", currentKey, {
       resolveCode: resolveClubCode,
       buildTeam: buildClubTeamInfo,
     }),

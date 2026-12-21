@@ -5,6 +5,7 @@ import {
   isRememberableSportSlug,
   resolveHomeSportSlug,
 } from "@/lib/last-sport";
+import { AD_REGION_COOKIE, adRegionCookieValue } from "@/lib/ad-consent-region";
 import { SPORTS } from "@/lib/sports";
 
 const SPORT_SLUGS = new Set(SPORTS.filter((s) => s.available).map((s) => s.slug));
@@ -39,6 +40,13 @@ export function middleware(request: NextRequest) {
       // Refresh on every visit so the preference does not expire while they are active.
       response.cookies.set(LAST_SPORT_COOKIE, segment, lastSportCookieOptions());
     }
+    // Readable by the client: decides whether the Google-certified CMP (EEA/UK/CH
+    // or unknown) or the local banner handles ad consent. Session cookie, no id.
+    response.cookies.set(
+      AD_REGION_COOKIE,
+      adRegionCookieValue(request.headers.get("x-vercel-ip-country")),
+      { path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production" }
+    );
     return response;
   }
 

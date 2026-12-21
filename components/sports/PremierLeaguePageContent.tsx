@@ -1,6 +1,5 @@
 import { ScheduleByDay } from "@/components/bracket/ScheduleByDay";
 import {
-  PremierLeagueAdPlacements,
   PremierLeagueMidAd,
   PremierLeagueStandingsAd,
 } from "@/components/ads/PremierLeagueAdPlacements";
@@ -40,7 +39,6 @@ export async function PremierLeaguePageContent() {
       rail={<PremierLeagueRail phase={data.phase} seasonLabel={data.seasonLabel} />}
       pairLead
       pairColumns="league"
-      headerAd={<PremierLeagueAdPlacements />}
       nextEvent={
         <FeaturedMatchCard
           embedded

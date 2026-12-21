@@ -7,11 +7,6 @@ import { HowF1Works } from "@/components/f1/HowF1Works";
 import { SeasonRail } from "@/components/f1/SeasonRail";
 import { TitleFightTracker } from "@/components/f1/TitleFightTracker";
 import { WeekendSessionsByDay } from "@/components/f1/WeekendSessionsByDay";
-import {
-  FormulaOneAdPlacements,
-  FormulaOneMidAd,
-  FormulaOneStandingsAd,
-} from "@/components/ads/FormulaOneAdPlacements";
 import { NewsAndFactsSection } from "@/components/sports/NewsAndFactsSection";
 import { SportHowItWorksSection } from "@/components/sports/SportHowItWorksSection";
 import { SportPageShell } from "@/components/sports/SportPageShell";
@@ -54,7 +49,6 @@ export async function FormulaOnePageContent() {
     <SportPageShell
       activeSportSlug="formula-1"
       rail={<SeasonRail phase={phase} calendar={data.calendar} season={data.season} />}
-      headerAd={<FormulaOneAdPlacements />}
       pairLead
       nextEvent={
         <FormulaOneNextEvent
@@ -68,7 +62,6 @@ export async function FormulaOnePageContent() {
         />
       }
       newsAndFacts={<NewsAndFactsSection sportSlug="formula-1" />}
-      midAd={<FormulaOneMidAd />}
       table={
         <section className="border-b border-border">
           <div className="mx-auto max-w-6xl px-3 py-3 sm:px-4 sm:py-4">
@@ -86,7 +79,6 @@ export async function FormulaOnePageContent() {
                 />
                 <TitleFightTracker insight={titleFight} />
               </div>
-              <FormulaOneStandingsAd />
             </div>
           </div>
         </section>

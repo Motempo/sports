@@ -9,6 +9,18 @@ export function SiteFooter() {
           © {new Date().getFullYear()} Sports by Motempo
         </p>
 
+        <p className="text-center text-[13px] leading-none text-muted">
+          Football data provided by the{" "}
+          <a
+            href="https://www.football-data.org/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="transition-colors hover:text-link"
+          >
+            Football-Data.org API
+          </a>
+        </p>
+
         <ReportBugLink variant="footer" className="shrink-0" />
 
         <nav

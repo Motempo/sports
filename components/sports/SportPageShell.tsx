@@ -7,7 +7,6 @@ interface SportPageShellProps {
   activeSportSlug: string;
   autoRefresh?: boolean;
   rail: ReactNode;
-  headerAd?: ReactNode;
   nextEvent: ReactNode;
   newsAndFacts: ReactNode;
   midAd?: ReactNode;
@@ -33,7 +32,6 @@ export function SportPageShell({
   activeSportSlug,
   autoRefresh = false,
   rail,
-  headerAd,
   nextEvent,
   newsAndFacts,
   midAd,
@@ -51,7 +49,6 @@ export function SportPageShell({
       <Header activeSportSlug={activeSportSlug} />
       <main id="main-content" tabIndex={-1} className="skip-target text-[15px] leading-relaxed sm:text-base">
         {rail}
-        {headerAd}
         {pairLead ? (
           <section className="border-b border-border bg-surface/30">
             <div

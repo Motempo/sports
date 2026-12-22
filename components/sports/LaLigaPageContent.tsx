@@ -1,6 +1,5 @@
 import { ScheduleByDay } from "@/components/bracket/ScheduleByDay";
 import {
-  LaLigaAdPlacements,
   LaLigaMidAd,
   LaLigaStandingsAd,
 } from "@/components/ads/LaLigaAdPlacements";
@@ -40,7 +39,6 @@ export async function LaLigaPageContent() {
       rail={<LaLigaSeasonRail phase={data.phase} seasonLabel={data.seasonLabel} />}
       pairLead
       pairColumns="equal"
-      headerAd={<LaLigaAdPlacements />}
       nextEvent={
         <FeaturedMatchCard
           embedded

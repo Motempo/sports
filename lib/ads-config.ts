@@ -7,6 +7,10 @@
 
 export type AdProviderName = "adsense" | "nitro" | "none";
 
+/**
+ * `header-leaderboard` is kept for config compatibility but is switched off on
+ * every page (no ad on the first screen); see lib/ad-placements.ts.
+ */
 export type AdSlotId =
   | "header-leaderboard"
   | "standings-sidebar"
@@ -30,7 +34,7 @@ export interface AdSlotConfig {
 const truthy = (value: string | undefined): boolean => value?.trim().toLowerCase() === "true";
 
 /** Official AdSense publisher id for Motempo (meta-tag verification + ad units). */
-export const ADSENSE_PUBLISHER_ID = "ca-pub-8086154575408312";
+export const ADSENSE_PUBLISHER_ID = "ca-pub-9887689339143286";
 
 function normalizeAdsenseClient(raw: string | undefined): string {
   const id = raw?.trim() ?? "";
@@ -39,6 +43,14 @@ function normalizeAdsenseClient(raw: string | undefined): string {
   // Env sometimes stores pub-XXXX without the required ca- prefix.
   if (id.startsWith("pub-")) return `ca-${id}`;
   return id;
+}
+
+/** NEXT_PUBLIC_ADS_TEST=1 marks every unit with data-adtest="on" (no live billing). */
+export const adsTestMode = process.env.NEXT_PUBLIC_ADS_TEST?.trim() === "1";
+
+/** Extra attributes for each `<ins class="adsbygoogle">`. */
+export function adTestAttributes(testMode: boolean = adsTestMode): { "data-adtest"?: "on" } {
+  return testMode ? { "data-adtest": "on" } : {};
 }
 
 export const adsEnabled = truthy(process.env.NEXT_PUBLIC_ADS_ENABLED);

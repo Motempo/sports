@@ -17,7 +17,7 @@ import {
   computeRelegationRace,
   computeTitleRace,
 } from "@/lib/la-liga-standings";
-import { pickFreshestLeagueCandidate } from "@/lib/league-data-cascade";
+import { isEspnFallbackDisabled, pickFreshestLeagueCandidate } from "@/lib/league-data-cascade";
 import { normalizeApiMatchStatus, inferMatchStatusFromKickoff } from "@/lib/match-status";
 import { parseOpenFootballLeagueTxt } from "@/lib/openfootball-league-txt";
 import { applyLaLigaHomeVenues } from "@/lib/club-home-venues";
@@ -416,7 +416,9 @@ export async function fetchLaLigaSeason(): Promise<LaLigaSeasonData> {
 
   const [api, espn, openfootball] = await Promise.all([
     fetchFootballDataMatches(),
-    fetchEspnLeagueMatches("esp.1", currentKey, {
+    isEspnFallbackDisabled()
+      ? Promise.resolve(null)
+      : fetchEspnLeagueMatches("esp.1", currentKey, {
       resolveCode: resolveLaLigaClubCode,
       buildTeam: buildLaLigaClubTeamInfo,
     }),

@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useAdConsent } from "@/components/ads/AdProvider";
+import { AD_DESKTOP_MIN_WIDTH_PX, isSlotAllowedOnPage } from "@/lib/ad-placements";
 import {
   adProvider,
+  adTestAttributes,
   adsenseClientId,
   getAdSlot,
   isSlotConfigured,
@@ -24,17 +27,41 @@ declare global {
   }
 }
 
+const DESKTOP_QUERY = `(min-width: ${AD_DESKTOP_MIN_WIDTH_PX}px)`;
+
+function subscribeDesktop(onChange: () => void): () => void {
+  const mql = window.matchMedia(DESKTOP_QUERY);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+}
+
+/** False on the server and before hydration, so no ad markup is ever SSR'd. */
+function useIsDesktop(): boolean {
+  return useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => false
+  );
+}
+
 export function AdSlot({ slot, className, layout = "banner" }: AdSlotProps) {
-  const { adsAllowed } = useAdConsent();
+  const { adsAllowed, ensureAdsenseLoaded } = useAdConsent();
+  const pathname = usePathname();
+  const isDesktop = useIsDesktop();
   const pushed = useRef(false);
   const config = getAdSlot(slot);
-  const configured = isSlotConfigured(slot);
+  // Only slots approved for this page and breakpoint render. Anything else
+  // (header leaderboard, F1, legal pages, mobile sidebar) renders nothing.
+  const placed = isSlotAllowedOnPage(pathname, slot, isDesktop ? "desktop" : "mobile");
+  const configured = placed && isSlotConfigured(slot);
   const isSidebar = layout === "sidebar" || config.format === "vertical";
   const isVertical = config.format === "vertical";
 
   useEffect(() => {
     if (!adsAllowed || !configured || adProvider !== "adsense" || pushed.current) return;
 
+    // The loader is injected only when an approved slot is actually on screen.
+    ensureAdsenseLoaded();
     try {
       window.adsbygoogle = window.adsbygoogle ?? [];
       window.adsbygoogle.push({});
@@ -42,7 +69,7 @@ export function AdSlot({ slot, className, layout = "banner" }: AdSlotProps) {
     } catch {
       // Ad blockers or script load failures — leave reserved space empty.
     }
-  }, [adsAllowed, configured]);
+  }, [adsAllowed, configured, ensureAdsenseLoaded]);
 
   if (!configured) return null;
 
@@ -91,6 +118,7 @@ export function AdSlot({ slot, className, layout = "banner" }: AdSlotProps) {
             }
             data-ad-client={adsenseClientId}
             data-ad-slot={config.adsenseUnitId}
+            {...adTestAttributes()}
             {...(isVertical
               ? { "data-full-width-responsive": "false" }
               : {

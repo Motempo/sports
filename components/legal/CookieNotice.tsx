@@ -7,7 +7,7 @@ import { readAdConsent } from "@/lib/ad-consent";
 import { adsConsentRequired } from "@/lib/ads-config";
 
 export function CookieNotice() {
-  const { acceptAll, acceptEssentialOnly } = useAdConsent();
+  const { acceptAll, acceptEssentialOnly, consentRegion } = useAdConsent();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -16,7 +16,9 @@ export function CookieNotice() {
 
   if (!visible) return null;
 
-  const showAdChoices = adsConsentRequired;
+  // In EEA/UK/CH the Google-certified message handles ad choices; this banner
+  // is informational only and never grants ad consent.
+  const showAdChoices = adsConsentRequired && consentRegion === "local";
 
   return (
     <section
